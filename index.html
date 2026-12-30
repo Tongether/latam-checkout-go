@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>拉美結賬通 LatAm Checkout Go — 新賣家在 Mercado Libre 墨西哥站的結賬支付助手</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#faf4ec; --surface:#fffdf9; --surface2:#f3e9da;
+    --ink:#22302a; --muted:#5f6d63; --line:#e3d5c2;
+    --green:#14402e; --green2:#1c5a40; --green-soft:#e2eee6;
+    --terra:#c25a2c; --terra-dark:#9e451e; --terra-soft:#f9e4d6;
+    --gold:#d99a3d; --good:#1c7a4d; --bad:#b3372a;
+    --shadow:0 10px 30px rgba(80,50,20,.10);
+    --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0f1a14; --surface:#18261d; --surface2:#1f3126;
+      --ink:#eef3ec; --muted:#a7b5a9; --line:#2e4536;
+      --green:#0d2c1f; --green2:#2a7a55; --green-soft:#1e3829;
+      --terra:#e07c46; --terra-dark:#eda06f; --terra-soft:#3a2a1e;
+      --gold:#e5b15e; --good:#5cc98d; --bad:#f08a7d;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.65;font-size:16px}
+  button,input,select{font:inherit}
+  button{min-height:44px;cursor:pointer}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 18px 56px}
+  a{color:var(--terra-dark)}
+
+  /* ---------- hero ---------- */
+  .hero{background:var(--green);color:#f5efe3;border-radius:0 0 28px 28px;
+    padding:38px 22px 30px;position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;inset:auto -40px -70px auto;width:340px;height:340px;
+    border-radius:50%;border:56px solid rgba(217,154,61,.16);pointer-events:none}
+  .hero::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background:
+      repeating-linear-gradient(90deg,transparent 0 46px,rgba(245,239,227,.045) 46px 48px),
+      repeating-linear-gradient(0deg,transparent 0 46px,rgba(245,239,227,.045) 46px 48px)}
+  .hero-in{max-width:1080px;margin:0 auto;position:relative;z-index:1}
+  .badge{display:inline-block;background:rgba(194,90,44,.92);color:#fff;font-size:12.5px;
+    font-weight:700;letter-spacing:.06em;padding:5px 12px;border-radius:999px}
+  .hero h1{font-family:"Noto Serif SC",serif;font-size:clamp(34px,6vw,54px);line-height:1.15;
+    margin:16px 0 6px;font-weight:900}
+  .hero h1 .en{color:var(--gold);font-size:.58em;letter-spacing:.02em}
+  .hero .subtitle{margin:0 0 12px;font-size:clamp(16px,2.6vw,20px);font-weight:700;color:#fff}
+  .hero p.lead{margin:0;max-width:720px;color:#dfe8dc;font-size:clamp(15px,2.4vw,17.5px)}
+  .hero p.lead b{color:#fff}
+  .hero-quote{margin:20px 0 0;padding:14px 18px;border-left:4px solid var(--terra);
+    background:rgba(255,255,255,.07);border-radius:0 12px 12px 0;max-width:720px;
+    font-family:"Noto Serif SC",serif;font-size:clamp(18px,3vw,23px);font-weight:700;color:#fff}
+  .hero-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:24px}
+  .hstat{background:rgba(255,255,255,.07);border:1px solid rgba(245,239,227,.18);
+    border-radius:14px;padding:14px 16px}
+  .hstat b{display:block;font-size:clamp(20px,3.4vw,28px);color:#fff;line-height:1.2}
+  .hstat span{font-size:13px;color:#c9d8ca}
+  .hero .src{margin:14px 0 0;font-size:12.5px;color:#a9bfa9}
+  @media(max-width:640px){.hero-stats{grid-template-columns:1fr 1fr}}
+
+  /* ---------- sections ---------- */
+  .section{margin-top:34px}
+  .section>h2{font-family:"Noto Serif SC",serif;font-size:25px;margin:0 0 4px}
+  .section>.sub{color:var(--muted);margin:0 0 18px;font-size:14.5px;max-width:780px}
+  .section>.sub b{color:var(--terra-dark)}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px;box-shadow:var(--shadow)}
+  .card h2{font-family:"Noto Serif SC",serif;font-size:23px;margin:0 0 4px}
+  .card .sub{color:var(--muted);margin:0 0 18px;font-size:14.5px}
+  .step-tag{display:inline-block;background:var(--terra);color:#fff;font-size:12px;
+    font-weight:900;letter-spacing:.05em;padding:3px 11px;border-radius:999px;margin-bottom:10px}
+  .label{font-weight:700;font-size:14px;margin:0 0 10px}
+  .chips{display:flex;flex-wrap:wrap;gap:9px}
+  .chip{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);
+    border-radius:999px;padding:9px 18px;font-weight:600;font-size:15px}
+  .chip[aria-pressed="true"]{background:var(--terra);border-color:var(--terra);color:#fff}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  .source{font-size:12.5px;color:var(--muted);margin:16px 0 0}
+  .warn{font-size:13px;color:var(--muted);margin:14px 0 0}
+  .warn b{color:var(--terra-dark)}
+  .rowbtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+  .btn{background:var(--terra);color:#fff;border:none;border-radius:11px;padding:11px 22px;font-weight:700}
+  .btn:active{transform:translateY(1px)}
+  .copied{color:var(--good);font-weight:700;font-size:14px}
+  .tip{margin-top:14px;background:var(--surface2);border-radius:12px;padding:14px 18px;font-size:14.5px}
+  .tip b{color:var(--terra-dark)}
+  h3.block-title{font-family:"Noto Serif SC",serif;font-size:19px;margin:26px 0 4px}
+  p.block-sub{color:var(--muted);font-size:14px;margin:0}
+
+  /* ---------- story timeline (background) ---------- */
+  .timeline{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;list-style:none;margin:0;padding:0}
+  .step{background:var(--surface2);border:1px dashed var(--line);border-radius:14px;
+    padding:16px 14px;position:relative;display:flex;flex-direction:column;gap:4px;opacity:.92}
+  .step .days{font-size:12px;font-weight:900;letter-spacing:.05em;color:var(--muted)}
+  .step h3{margin:0;font-size:16px;line-height:1.35;color:var(--muted)}
+  .step p{margin:0;font-size:13px;color:var(--muted);line-height:1.55;flex:1}
+  .step .bg-tag{align-self:flex-start;margin-top:8px;font-size:11.5px;font-weight:700;
+    color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+  .step.key{background:var(--terra);border:1px solid var(--terra);color:#fff;opacity:1;
+    box-shadow:0 12px 28px rgba(194,90,44,.35)}
+  .step.key .days{color:#ffd9c2}
+  .step.key h3{color:#fff}
+  .step.key p{color:#ffe9da}
+  .step.key .go{align-self:flex-start;margin-top:8px;background:none;border:none;padding:4px 0;
+    min-height:36px;color:#fff;font-weight:700;font-size:13.5px;text-align:left;
+    text-decoration:underline;text-underline-offset:3px}
+  .step .core-tag{position:absolute;top:-11px;right:10px;background:var(--green);color:#f5efe3;
+    font-size:11.5px;font-weight:900;padding:3px 10px;border-radius:999px;letter-spacing:.05em}
+  @media(max-width:900px){.timeline{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:560px){.timeline{grid-template-columns:1fr 1fr}.step.key{grid-column:span 2}}
+
+  /* ---------- payment tool ---------- */
+  .field{margin-bottom:14px}
+  .field label{display:block;font-weight:600;font-size:14.5px;margin-bottom:6px}
+  .field .in{display:flex;align-items:center;gap:8px}
+  .field input{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:11px;
+    background:var(--surface);color:var(--ink);font-size:16px;min-height:44px}
+  .field .unit{color:var(--muted);font-size:14px;flex:none}
+  .field .hint{font-size:12.5px;color:var(--muted);margin:5px 0 0}
+  .pay-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:22px}
+  @media(max-width:820px){.pay-grid{grid-template-columns:1fr}}
+  .verdict-box{background:var(--green);color:#f0ead9;border-radius:14px;padding:20px}
+  .verdict-box h3{margin:0 0 6px;font-size:16px;color:#cfe0cf}
+  .verdict-box .big{font-size:clamp(30px,5vw,40px);font-weight:900;color:#fff;line-height:1.15}
+  .verdict-box p{margin:8px 0 0;font-size:14.5px;color:#dfe8dc}
+  .verdict-box .risk{margin-top:14px;padding-top:14px;border-top:1px solid rgba(245,239,227,.2);font-size:15px}
+  .verdict-box .risk b{color:var(--gold);font-variant-numeric:tabular-nums}
+  .sharebar{display:flex;height:26px;border-radius:9px;overflow:hidden;margin:20px 0 10px;border:1px solid var(--line)}
+  .sharebar i{display:block;height:100%}
+  .legend{display:flex;flex-wrap:wrap;gap:7px 16px;font-size:13px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:11px;height:11px;border-radius:3px;display:inline-block;flex:none}
+  .combo{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:20px}
+  @media(max-width:560px){.combo{grid-template-columns:1fr}}
+  .combo-item{border:1px solid var(--line);border-radius:13px;padding:15px 16px;background:var(--surface)}
+  .combo-item .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .combo-item h4{margin:0;font-size:16px}
+  .combo-item .pct{font-size:22px;font-weight:900;color:var(--terra-dark);white-space:nowrap}
+  .combo-item p{margin:5px 0 0;font-size:13.5px;color:var(--muted)}
+  .combo-item .bar{height:9px;background:var(--surface2);border-radius:999px;overflow:hidden;margin-top:10px}
+  .combo-item .bar i{display:block;height:100%;border-radius:999px}
+  .setup-list{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:11px}
+  @media(max-width:640px){.setup-list{grid-template-columns:1fr}}
+  .setup-list li{display:flex;gap:12px;border:1px solid var(--line);border-radius:13px;
+    padding:14px 16px;background:var(--surface2)}
+  .setup-list .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--green2);
+    color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:14px}
+  .setup-list h4{margin:2px 0 3px;font-size:15px}
+  .setup-list p{margin:0;font-size:13.5px;color:var(--muted)}
+
+  /* ---------- deep-dive details ---------- */
+  .detail{margin-top:18px}
+  .detail:first-of-type{margin-top:0}
+  .detail-head{display:flex;gap:12px;align-items:flex-start;margin-bottom:6px}
+  .detail-head .no{flex:none;width:34px;height:34px;border-radius:50%;background:var(--terra);
+    color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:16px;margin-top:2px}
+  .detail-head h3{font-family:"Noto Serif SC",serif;font-size:20px;margin:0}
+  .detail-head p{margin:2px 0 0;color:var(--muted);font-size:14px}
+  .msg-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;margin-top:16px}
+  @media(max-width:720px){.msg-grid{grid-template-columns:1fr}}
+  .msg-box{border-radius:14px;padding:18px}
+  .msg-box.es{background:var(--green-soft);border:1px solid var(--line)}
+  .msg-box.zh{background:var(--terra-soft);border:1px solid var(--line)}
+  .msg-box h4{margin:0 0 8px;font-size:13px;letter-spacing:.08em;color:var(--muted)}
+  .msg-box p{margin:0;font-size:15.5px;line-height:1.75}
+  .trigger{margin-top:14px;font-size:14px;color:var(--muted)}
+  .trigger b{color:var(--terra-dark)}
+  .steps{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:11px}
+  @media(max-width:640px){.steps{grid-template-columns:1fr}}
+  .steps li{display:flex;gap:12px;border:1px solid var(--line);border-radius:13px;
+    padding:14px 16px;background:var(--surface)}
+  .steps .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--green2);
+    color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:14px}
+  .steps h4{margin:2px 0 3px;font-size:15px}
+  .steps p{margin:0;font-size:13.5px;color:var(--muted)}
+  .steps p .es-line{display:block;margin-top:5px;color:var(--ink);font-size:13px}
+
+  .fee-rows{margin-top:16px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .fee-row{display:grid;grid-template-columns:1.2fr 1.3fr 1fr 1.2fr;gap:12px;
+    padding:14px 16px;background:var(--surface);align-items:start}
+  .fee-row + .fee-row{border-top:1px solid var(--line)}
+  .fee-row.head{background:var(--green);color:#f5efe3;font-weight:700;font-size:13.5px}
+  .fee-row h4{margin:0;font-size:15.5px}
+  .fee-row p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+  .fee-row .rate{font-weight:900;color:var(--terra-dark);font-size:16px;font-variant-numeric:tabular-nums}
+  .fee-row .rate small{display:block;font-weight:600;color:var(--muted);font-size:12.5px}
+  @media(max-width:720px){
+    .fee-row{grid-template-columns:1fr 1fr}
+    .fee-row.head{display:none}
+    .fee-row .cell-label{display:block;font-size:11.5px;font-weight:700;color:var(--muted);
+      letter-spacing:.05em;margin-bottom:2px}
+  }
+  @media(min-width:721px){.fee-row .cell-label{display:none}}
+  .fee-example{margin-top:14px;background:var(--green);color:#f0ead9;border-radius:14px;padding:16px 18px}
+  .fee-example h4{margin:0 0 8px;font-size:14.5px;color:#cfe0cf}
+  .fee-example ul{margin:0;padding-left:20px;font-size:14.5px;line-height:1.8}
+  .fee-example b{color:var(--gold);font-variant-numeric:tabular-nums}
+
+  /* ---------- chat ---------- */
+  .qchips{display:flex;flex-direction:column;gap:9px;align-items:flex-start}
+  .qchip{border:1.5px solid var(--green2);background:var(--surface);color:var(--green2);
+    border-radius:999px;padding:10px 19px;font-weight:600;font-size:15px;text-align:left}
+  .qchip[aria-pressed="true"]{background:var(--green2);color:#fff}
+  .chat{margin-top:18px;display:flex;flex-direction:column;gap:14px}
+  .bubble-user{align-self:flex-end;background:var(--terra);color:#fff;border-radius:18px 18px 4px 18px;
+    padding:12px 18px;max-width:85%;font-weight:600}
+  .bubble-agent{align-self:flex-start;background:var(--surface);border:1px solid var(--line);
+    border-radius:18px 18px 18px 4px;padding:18px;max-width:94%;width:100%;box-shadow:var(--shadow)}
+  .agent-name{font-size:12.5px;font-weight:900;letter-spacing:.08em;color:var(--terra-dark);margin-bottom:10px}
+  .ans-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+  @media(max-width:720px){.ans-grid{grid-template-columns:1fr}}
+  .ans-grid div{background:var(--surface2);border-radius:12px;padding:13px 15px}
+  .ans-grid h4{margin:0 0 5px;font-size:13.5px;color:var(--green2)}
+  .ans-grid p{margin:0;font-size:14.5px}
+
+  /* ---------- background appendix ---------- */
+  .bg-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+  @media(max-width:640px){.bg-grid{grid-template-columns:1fr}}
+  .bg-item{border:1px dashed var(--line);border-radius:13px;padding:15px 16px;background:var(--surface2)}
+  .bg-item h4{margin:0 0 4px;font-size:15px;color:var(--muted)}
+  .bg-item h4 .tag{font-size:11.5px;border:1px solid var(--line);border-radius:999px;
+    padding:2px 9px;margin-left:8px;font-weight:700;vertical-align:2px}
+  .bg-item p{margin:0;font-size:13.5px;color:var(--muted)}
+
+  footer{margin-top:40px;border-top:1px solid var(--line);padding-top:18px;
+    color:var(--muted);font-size:13px}
+  footer p{margin:4px 0}
+  @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-in">
+    <span class="badge">首屆「智賦香江」AI 智能體應用大賽 · 金融與商業賽道 · 學生組</span>
+    <h1>拉美結賬通 <span class="en">LatAm Checkout Go</span></h1>
+    <p class="subtitle">新賣家在 Mercado Libre 墨西哥站的結賬支付助手</p>
+    <p class="lead">新賣家頭 90 天要走六步：入駐、定價、上架、上線、投流、首評。那是一個很大的故事——<b>我們只做其中很小的一步：第 4 步上線時的結賬支付配置</b>。墨西哥買家平均用 2.3 種支付方式，只接信用卡，訂單在結賬那一步就流失了。</p>
+    <p class="hero-quote">90 天的故事很長，我們只負責結賬這一步。</p>
+    <div class="hero-stats">
+      <div class="hstat"><b>2.3 種</b><span>墨西哥買家平均使用的支付方式</span></div>
+      <div class="hstat"><b>約 32%</b><span>信用卡佔電商交易份額</span></div>
+      <div class="hstat"><b>約 9%</b><span>現金 / OXXO 佔電商交易份額</span></div>
+      <div class="hstat"><b>六步裡的一步</b><span>只做結賬支付，不包辦冷啟動</span></div>
+    </div>
+    <p class="src">支付份額數據來源：Worldpay；市場數據來源：AMVO 2026 Online Sales Study</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- 故事背景：90 天冷啟動 -->
+  <section class="section" aria-labelledby="storyTitle">
+    <h2 id="storyTitle">故事背景：新賣家的 90 天</h2>
+    <p class="sub">一個人、一家新店、頭 90 天，目標只有一個：活下來、出首單、拿到第一批評價。這六步是<b>故事背景</b>——只有第 4 步「上線：支付配置」是拉美結賬通負責的，其他五步不是產品功能，我們也不打算包辦。</p>
+    <ol class="timeline">
+      <li class="step">
+        <span class="days">第 1–14 天 · 第 1 步</span>
+        <h3>入駐材料</h3>
+        <p>營業執照、跨平台流水、RFC 稅號、NOM 認證——材料反覆退審是新手的第一道坎。</p>
+        <span class="bg-tag">故事背景</span>
+      </li>
+      <li class="step">
+        <span class="days">第 15–30 天 · 第 2 步</span>
+        <h3>選品定價</h3>
+        <p>類目佣金約 10%–17.5%、每單固定費、16% IVA——定價算不清，賣得越多虧得越多。</p>
+        <span class="bg-tag">故事背景</span>
+      </li>
+      <li class="step">
+        <span class="days">第 31–45 天 · 第 3 步</span>
+        <h3>Listing 上架</h3>
+        <p>不會寫西語標題和關鍵詞，商品就搜不到；約 78.5% 的交易在手機上完成。</p>
+        <span class="bg-tag">故事背景</span>
+      </li>
+      <li class="step key">
+        <span class="core-tag">產品只做這一步</span>
+        <span class="days">第 46–55 天 · 第 4 步</span>
+        <h3>上線：支付配置</h3>
+        <p>信用卡只佔約 32%。卡 + Mercado Pago + OXXO 現金 + SPEI 一次配齊，結賬不丟單。</p>
+        <button class="go" id="gotoTool">打開支付配置助手 ↓</button>
+      </li>
+      <li class="step">
+        <span class="days">第 56–75 天 · 第 5 步</span>
+        <h3>廣告投流</h3>
+        <p>站內廣告越來越貴，預算要花在支付已經跑通的鏈路上——先接得住單，再買流量。</p>
+        <span class="bg-tag">故事背景</span>
+      </li>
+      <li class="step">
+        <span class="days">第 76–90 天 · 第 6 步</span>
+        <h3>首評復購</h3>
+        <p>第一批評價決定後續流量；支付順暢的買家，才更可能回來買第二次。</p>
+        <span class="bg-tag">故事背景</span>
+      </li>
+    </ol>
+  </section>
+
+  <!-- 唯一核心工具：支付配置助手 -->
+  <section class="section" id="tool" aria-labelledby="toolTitle">
+    <div class="card">
+      <span class="step-tag">唯一核心工具 · 第 4 步 上線：支付配置</span>
+      <h2 id="toolTitle">支付配置助手</h2>
+      <p class="sub">輸入品類和客單價，智能體按墨西哥買家的真實支付習慣，給出你的店應該接哪幾種支付方式——以及只接信用卡會漏掉多少。</p>
+      <div class="pay-grid">
+        <div>
+          <p class="label">你的品類</p>
+          <div class="chips" id="payCatChips">
+            <button class="chip" data-paycat="c3" aria-pressed="true">3C 配件</button>
+            <button class="chip" data-paycat="home" aria-pressed="false">家居小家電</button>
+            <button class="chip" data-paycat="beauty" aria-pressed="false">美妝個護</button>
+            <button class="chip" data-paycat="fashion" aria-pressed="false">服飾</button>
+          </div>
+          <div class="field" style="margin-top:18px">
+            <label for="payPrice">客單價</label>
+            <div class="in"><input id="payPrice" type="number" inputmode="decimal" value="399" min="0" step="any"><span class="unit">墨西哥比索 / 單</span></div>
+            <p class="hint">改客單價，下面的風險金額與費率示例會即時重算。</p>
+          </div>
+          <div class="tip"><b>為什麼不能只接卡：</b>墨西哥買家平均用 2.3 種支付方式。沒有信用卡、或習慣用現金和轉賬的買家，在結賬頁找不到自己的付款方式，就直接離開——這一步流失的，是你已經花廣告費買來的流量。</div>
+        </div>
+        <div>
+          <div class="verdict-box" aria-live="polite">
+            <h3>只接信用卡，按支付份額估算會漏掉</h3>
+            <div class="big">約 68% 的交易</div>
+            <p>信用卡只佔電商交易約 32%；即使信用卡 + 借記卡全接（約 32% + 23%），仍有約 45% 的交易份額在覆蓋之外。</p>
+            <p class="risk">以每 100 單、客單價 <b id="riskPrice">399</b> 比索計，只接信用卡約有 <b id="riskAmount">27,132 比索</b> 的訂單金額處在覆蓋之外（估算）。</p>
+          </div>
+          <p class="warn"><b>估算口徑：</b>按 Worldpay 支付份額粗估。因買家平均用 2.3 種支付方式、方式之間有重疊，實際流失的買家比例會低於 68%；這個數字用來看「覆蓋缺口有多大」，不是實際流失率。</p>
+        </div>
+      </div>
+
+      <h3 class="block-title">墨西哥電商支付份額</h3>
+      <p class="block-sub">信用卡不是全部，甚至不是一半。</p>
+      <div class="sharebar" role="img" aria-label="支付份額：信用卡約32%，數字錢包26%，借記卡23%，現金與OXXO約9%，SPEI銀行轉賬約6%，其他約4%">
+        <i style="width:32%;background:var(--terra)"></i>
+        <i style="width:26%;background:var(--green2)"></i>
+        <i style="width:23%;background:var(--gold)"></i>
+        <i style="width:9%;background:#8a6d4b"></i>
+        <i style="width:6%;background:#5b7d6a"></i>
+        <i style="width:4%;background:var(--line)"></i>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--terra)"></i>信用卡 約 32%</span>
+        <span><i style="background:var(--green2)"></i>數字錢包 26%</span>
+        <span><i style="background:var(--gold)"></i>借記卡 23%</span>
+        <span><i style="background:#8a6d4b"></i>現金 / OXXO 約 9%</span>
+        <span><i style="background:#5b7d6a"></i>SPEI 銀行轉賬 約 6%</span>
+        <span><i style="background:var(--line)"></i>其他 約 4%</span>
+      </div>
+      <p class="source">數據來源：Worldpay（墨西哥電商支付份額）。其中 OXXO 現金支付單獨佔全部電商交易約 6%。</p>
+
+      <h3 class="block-title">為你的店推薦的支付組合</h3>
+      <p class="block-sub" id="comboVerdict"></p>
+      <div class="combo">
+        <div class="combo-item">
+          <div class="top"><h4>信用卡</h4><span class="pct">約 32%</span></div>
+          <p>份額最大的一塊，必接。高客單價商品同時打開分期（meses sin intereses），降低結賬門檻。</p>
+          <div class="bar"><i style="width:32%;background:var(--terra)"></i></div>
+        </div>
+        <div class="combo-item">
+          <div class="top"><h4>Mercado Pago（數字錢包）</h4><span class="pct">26%</span></div>
+          <p>數字錢包佔 26%。在 Mercado Libre 開店，Mercado Pago 是站內默認的收款通道，先開通它再談其他。</p>
+          <div class="bar"><i style="width:26%;background:var(--green2)"></i></div>
+        </div>
+        <div class="combo-item">
+          <div class="top"><h4>借記卡</h4><span class="pct">23%</span></div>
+          <p>近四分之一的交易用借記卡。只開信用卡、不開借記卡，等於主動放棄這一塊。</p>
+          <div class="bar"><i style="width:23%;background:var(--gold)"></i></div>
+        </div>
+        <div class="combo-item">
+          <div class="top"><h4>OXXO 現金</h4><span class="pct">約 9%</span></div>
+          <p>現金 / OXXO 約佔 9%，OXXO 單獨約佔全部電商交易 6%：買家下單後去便利店付現金。沒有銀行卡的買家靠它下單。</p>
+          <div class="bar"><i style="width:9%;background:#8a6d4b"></i></div>
+        </div>
+        <div class="combo-item">
+          <div class="top"><h4>SPEI 銀行轉賬</h4><span class="pct">約 6%</span></div>
+          <p>墨西哥即時銀行轉賬系統，約佔 6%。客單價越高，願意用轉賬的買家越多。</p>
+          <div class="bar"><i style="width:6%;background:#5b7d6a"></i></div>
+        </div>
+        <div class="combo-item">
+          <div class="top"><h4>組合覆蓋</h4><span class="pct">約 96%</span></div>
+          <p>五種全開，按份額估算覆蓋約 96% 的交易；只接信用卡只有約 32%。差距就是冷啟動的生死線。</p>
+          <div class="bar"><i style="width:96%;background:linear-gradient(90deg,var(--green2),#3f9a6b)"></i></div>
+        </div>
+      </div>
+
+      <h3 class="block-title">接入清單</h3>
+      <p class="block-sub">上線前逐項確認，缺一項就漏一塊訂單。</p>
+      <ol class="setup-list">
+        <li><span class="n">1</span><div>
+          <h4>開通 Mercado Pago</h4>
+          <p>完成賣家身份與收款賬戶驗證，確認站內結賬默認通道可用，錢能正常結算到賬。</p>
+        </div></li>
+        <li><span class="n">2</span><div>
+          <h4>打開 OXXO 現金收款</h4>
+          <p>確認 OXXO 付款選項已啟用，並在商品頁提示買家：下單後憑付款碼去 OXXO 付現金（指引見下文細節二）。</p>
+        </div></li>
+        <li><span class="n">3</span><div>
+          <h4>啟用 SPEI 銀行轉賬</h4>
+          <p>確認 SPEI 轉賬選項已啟用；高客單價商品在詳情頁標明支持轉賬付款。</p>
+        </div></li>
+        <li><span class="n">4</span><div>
+          <h4>設置支付失敗兜底</h4>
+          <p>卡被拒時自動推薦換一種方式（錢包 / OXXO / SPEI），並給未付款訂單發西語提醒（模板見下文細節一），而不是讓買家直接流失。</p>
+        </div></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 在結賬這一步做深 -->
+  <section class="section" aria-labelledby="deepTitle">
+    <h2 id="deepTitle">只做一步，就把這一步做深</h2>
+    <p class="sub">結賬不是一個開關，而是三件具體的事：付款失敗了怎麼把人留住、選現金的買家怎麼完成付款、每種方式收多少費、錢多久到。</p>
+
+    <div class="card detail">
+      <div class="detail-head">
+        <span class="no">1</span>
+        <div>
+          <h3>支付失敗兜底：自動西語提醒</h3>
+          <p>買家付款失敗或遲遲未付時，系統按場景自動發出西語消息，把他引回結賬頁換一種方式付。選場景查看模板。</p>
+        </div>
+      </div>
+      <div class="chips" id="msgChips" style="margin-top:10px">
+        <button class="chip" data-msg="declined" aria-pressed="true">卡被拒</button>
+        <button class="chip" data-msg="unpaid" aria-pressed="false">未付款訂單提醒</button>
+        <button class="chip" data-msg="oxxo" aria-pressed="false">OXXO 付款碼將過期</button>
+      </div>
+      <div class="msg-grid">
+        <div class="msg-box es">
+          <h4>ESPAÑOL · 自動發送給買家</h4>
+          <p id="msgEs" lang="es"></p>
+        </div>
+        <div class="msg-box zh">
+          <h4>中文翻譯 · 給賣家看</h4>
+          <p id="msgZh"></p>
+        </div>
+      </div>
+      <p class="trigger" id="msgTrigger"></p>
+      <div class="rowbtns">
+        <button class="btn" id="copyMsgBtn">複製西班牙語模板</button>
+        <span class="copied" id="copiedMsg" role="status"></span>
+      </div>
+      <p class="warn">模板中的 {nombre}、{producto}、{enlace}、{referencia} 為系統自動填入的買家姓名、商品名、付款連結與付款碼。觸發時機為產品建議節奏，實際發送需遵守平台消息規則。</p>
+    </div>
+
+    <div class="card detail">
+      <div class="detail-head">
+        <span class="no">2</span>
+        <div>
+          <h3>OXXO 買家付款指引</h3>
+          <p>約 9% 的交易用現金，OXXO 單獨佔全部電商交易約 6%。買家選了 OXXO 之後要走完下面五步，任何一步說不清，訂單就死在半路。</p>
+        </div>
+      </div>
+      <ol class="steps">
+        <li><span class="n">1</span><div>
+          <h4>結賬選 OXXO，生成付款碼</h4>
+          <p>買家在結賬頁選現金 / OXXO，系統生成一組付款碼（referencia）和條碼，訂單進入「待付款」狀態。
+          <span class="es-line" lang="es">Elige pagar en OXXO y guarda tu referencia de pago.</span></p>
+        </div></li>
+        <li><span class="n">2</span><div>
+          <h4>截圖保存，看清金額與有效期</h4>
+          <p>付款碼有有效期，過期未付訂單會被取消、庫存釋放。提醒買家截圖，並在到期前完成付款。</p>
+        </div></li>
+        <li><span class="n">3</span><div>
+          <h4>去任意 OXXO 門店付現金</h4>
+          <p>在收銀台出示條碼或報付款碼，付現金即可，不需要銀行卡。
+          <span class="es-line" lang="es">Muestra el código en caja y paga en efectivo.</span></p>
+        </div></li>
+        <li><span class="n">4</span><div>
+          <h4>保留小票（ticket）</h4>
+          <p>付款後保留門店小票，直到訂單顯示已付款；到賬有爭議時，小票是買家的憑證。</p>
+        </div></li>
+        <li><span class="n">5</span><div>
+          <h4>確認到賬後再發貨</h4>
+          <p>OXXO 付款確認約需 1–2 個工作日（Mercado Pago 幫助中心口徑），賣家資金可用最長約 3 天。未確認前不要提前發貨。</p>
+        </div></li>
+        <li><span class="n">6</span><div>
+          <h4>到期未付：提醒或釋放</h4>
+          <p>付款碼到期前發細節一的西語提醒；到期仍未付，取消訂單、釋放庫存，不要讓待付款訂單長期佔著庫存。</p>
+        </div></li>
+      </ol>
+    </div>
+
+    <div class="card detail">
+      <div class="detail-head">
+        <span class="no">3</span>
+        <div>
+          <h3>到賬與費率對比</h3>
+          <p>同樣一筆訂單，選哪種方式、等多久拿錢，費率差出一截。下面是 Mercado Pago 墨西哥官網公布的線上收款費率，另加 16% IVA。</p>
+        </div>
+      </div>
+      <div class="fee-rows" role="table" aria-label="到賬與費率對比">
+        <div class="fee-row head" role="row">
+          <span>支付方式</span><span>費率（另加 IVA）</span><span>到賬（賣家可用）</span><span>適合什麼情況</span>
+        </div>
+        <div class="fee-row" role="row">
+          <div><span class="cell-label">支付方式</span><h4>信用卡 / 借記卡</h4><p>份額約 32% + 23%</p></div>
+          <div><span class="cell-label">費率</span><span class="rate">3.49% + 4 比索<small>即時到賬檔；30 天檔 2.95% + 4 比索</small></span></div>
+          <div><span class="cell-label">到賬</span>即時（新賣家部分訂單 7 天）</div>
+          <div><span class="cell-label">適合</span>主力方式；分期（MSI）另加費，3 期約 +4.69%</div>
+        </div>
+        <div class="fee-row" role="row">
+          <div><span class="cell-label">支付方式</span><h4>Mercado Pago 餘額</h4><p>數字錢包份額 26%</p></div>
+          <div><span class="cell-label">費率</span><span class="rate">與卡同檔<small>3.49% + 4 比索（即時）起</small></span></div>
+          <div><span class="cell-label">到賬</span>即時（新賣家部分訂單 7 天）</div>
+          <div><span class="cell-label">適合</span>站內默認通道，復購買家最順手</div>
+        </div>
+        <div class="fee-row" role="row">
+          <div><span class="cell-label">支付方式</span><h4>SPEI 銀行轉賬</h4><p>份額約 6%</p></div>
+          <div><span class="cell-label">費率</span><span class="rate">與卡同檔<small>3.49% + 4 比索（即時）起</small></span></div>
+          <div><span class="cell-label">到賬</span>即時至 30 天，按所選檔位</div>
+          <div><span class="cell-label">適合</span>高客單價訂單，買家習慣轉賬時</div>
+        </div>
+        <div class="fee-row" role="row">
+          <div><span class="cell-label">支付方式</span><h4>OXXO 現金</h4><p>現金 / OXXO 份額約 9%</p></div>
+          <div><span class="cell-label">費率</span><span class="rate">3.79% + 4 比索</span></div>
+          <div><span class="cell-label">到賬</span>最長約 3 天；付款確認約 1–2 個工作日</div>
+          <div><span class="cell-label">適合</span>沒有銀行卡的買家，不開就直接丟這部分單</div>
+        </div>
+      </div>
+      <div class="fee-example" aria-live="polite">
+        <h4>按你的客單價 <span id="feePrice">399</span> 比索估算，每單支付費（含 16% IVA）</h4>
+        <ul>
+          <li>卡 / 錢包 / SPEI 即時到賬：約 <b id="feeInstant">—</b> 比索</li>
+          <li>卡 / 錢包 / SPEI 等 30 天：約 <b id="fee30">—</b> 比索（省下的費率，換的是現金流）</li>
+          <li>OXXO 現金：約 <b id="feeOxxo">—</b> 比索</li>
+        </ul>
+      </div>
+      <p class="source">費率來源：Mercado Pago 墨西哥官網公布的線上收款（Link de pago）費率，<a href="https://www.mercadopago.com.mx/herramientas-para-vender/link-de-pago" target="_blank" rel="noopener">mercadopago.com.mx</a>；官網不同位置口徑略有差異，OXXO 採詳細說明中的 3.79% + 4 比索。Mercado Libre 站內銷售另有類目佣金（約 10%–17.5%），不在上表內，實際以賣家後台為準。每單費用為按公布費率的估算。</p>
+    </div>
+  </section>
+
+  <!-- 模擬對話：只問支付 -->
+  <section class="section">
+    <h2>問問拉美結賬通</h2>
+    <p class="sub">只回答結賬支付的問題——這正是產品的邊界。點一個示例問題看回答。</p>
+    <div class="qchips" id="qChips">
+      <button class="qchip" data-q="0" aria-pressed="true">我的店只接信用卡，會丟多少單？</button>
+      <button class="qchip" data-q="1" aria-pressed="false">買家卡被拒了，怎麼把這一單救回來？</button>
+      <button class="qchip" data-q="2" aria-pressed="false">OXXO 訂單什麼時候發貨？費率和到賬怎麼選？</button>
+    </div>
+    <div class="chat">
+      <div class="bubble-user" id="chatQ"></div>
+      <div class="bubble-agent">
+        <div class="agent-name">拉美結賬通 LATAM CHECKOUT GO</div>
+        <div class="ans-grid">
+          <div><h4>結論</h4><p id="ansConclusion"></p></div>
+          <div><h4>依據</h4><p id="ansBasis"></p></div>
+          <div><h4>下一步</h4><p id="ansNext"></p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 故事背景附錄 -->
+  <section class="section" aria-labelledby="bgTitle">
+    <h2 id="bgTitle">故事背景（不是產品功能）</h2>
+    <p class="sub">下面這些是新賣家 90 天裡的真實難題，也是我們講這個故事的背景——但拉美結賬通不做它們。寫在這裡，是為了說清楚結賬這一步為什麼重要。</p>
+    <div class="bg-grid">
+      <div class="bg-item">
+        <h4>市場<span class="tag">背景</span></h4>
+        <p>2025 年墨西哥零售電商 9,410 億比索，同比增長 19.2%，佔零售總額 17.7%，網購用戶 7,720 萬；Mercado Libre 與 Amazon 佔平台銷售額 85% 以上，電子產品為最大品類（佔 23%）。（AMVO 2026）</p>
+      </div>
+      <div class="bg-item">
+        <h4>定價<span class="tag">背景</span></h4>
+        <p>類目佣金約 10%–17.5%、每單固定費約 13–18 比索、16% IVA，沒辦 RFC 稅號 IVA 無法抵扣、變成純成本。定價算不清，賣得越多虧得越多。</p>
+      </div>
+      <div class="bg-item">
+        <h4>西語 Listing<span class="tag">背景</span></h4>
+        <p>標題和關鍵詞要用買家日常的西語說法，商品才搜得到；約 78.5% 的交易在手機上完成，標題前半段就要說清產品和賣點。</p>
+      </div>
+      <div class="bg-item">
+        <h4>合規入駐<span class="tag">背景</span></h4>
+        <p>RFC 稅號、NOM 認證、進口商資質、西語標籤、電子發票 CFDI、數據保護 LFPDPPP——材料反覆退審，審核拖上 1–2 周是常事。</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>支付數據來源：Worldpay（墨西哥電商支付份額：信用卡約 32%、數字錢包 26%、借記卡 23%、現金 / OXXO 約 9%、SPEI 銀行轉賬約 6%；買家平均使用 2.3 種支付方式；OXXO 佔全部電商交易約 6%）。</p>
+    <p>市場數據來源：AMVO 2026 Online Sales Study（2025 年墨西哥零售電商 9,410 億比索，同比增長 19.2%，佔零售總額 17.7%，網購用戶 7,720 萬；Mercado Libre 與 Amazon 佔平台銷售額 85% 以上；電子產品為最大品類，佔 23%；移動端交易佔比約 78.5%）。</p>
+    <p>費率來源：Mercado Pago 墨西哥官網公布的線上收款費率（卡 / 錢包 / SPEI 即時到賬 3.49% + 4 比索、30 天 2.95% + 4 比索、OXXO 現金 3.79% + 4 比索，均另加 16% IVA；新賣家部分訂單 7 天到賬）。站內類目佣金另計，實際以賣家後台為準。</p>
+    <p>「只接信用卡漏掉約 68%」為按支付份額的估算，因支付方式之間有重疊，不等於實際流失率；每單支付費為按公布費率的估算。西語提醒模板與觸發時機為產品設計示例。</p>
+    <p>拉美結賬通 LatAm Checkout Go · 首屆「智賦香江」AI 智能體應用大賽參賽原型（金融與商業賽道 · 學生組 · 個人參賽）</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  document.getElementById("gotoTool").addEventListener("click", function(){
+    document.getElementById("tool").scrollIntoView({behavior:"smooth", block:"start"});
+  });
+
+  /* ---------- payment assistant + fee example ---------- */
+  var payCats = {
+    c3: "3C 配件客單價中等、復購靠配件組合，錢包和借記卡的買家佔比不低，四件套全開最穩。",
+    home: "家居小家電客單價偏高，信用卡分期和 SPEI 轉賬尤其重要，別讓高客單訂單卡在付款方式上。",
+    beauty: "美妝個護靠復購，Mercado Pago 錢包支付順暢與否，直接影響買家第二次還來不來。",
+    fashion: "服飾買家年輕、手機下單多，OXXO 現金和錢包是很多年輕買家的第一選擇。"
+  };
+  var payCatChips = document.querySelectorAll("#payCatChips .chip");
+  var currentPayCat = "c3";
+  function fmtInt(v){ return Math.round(v).toLocaleString("zh-CN"); }
+  function fmt2(v){ return v.toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function updatePayment(){
+    var price = parseFloat(document.getElementById("payPrice").value);
+    if (isNaN(price) || price < 0) price = 0;
+    document.getElementById("riskPrice").textContent = fmtInt(price);
+    document.getElementById("riskAmount").textContent = fmtInt(100 * price * 0.68) + " 比索";
+    document.getElementById("feePrice").textContent = fmtInt(price);
+    document.getElementById("feeInstant").textContent = fmt2((price * 0.0349 + 4) * 1.16);
+    document.getElementById("fee30").textContent = fmt2((price * 0.0295 + 4) * 1.16);
+    document.getElementById("feeOxxo").textContent = fmt2((price * 0.0379 + 4) * 1.16);
+    var tier;
+    if (price > 0 && price < 300) {
+      tier = "低客單價（300 比索以下）：OXXO 現金和 Mercado Pago 錢包最能降低結賬門檻；同時注意每單 4 比索固定支付費佔比高。";
+    } else if (price >= 1000) {
+      tier = "高客單價（1,000 比索以上）：信用卡分期 + SPEI 轉賬是關鍵，支付失敗兜底也要設好，一單都丟不起。";
+    } else {
+      tier = "中客單價：信用卡、Mercado Pago、OXXO、SPEI 四件套全開，覆蓋最完整。";
+    }
+    document.getElementById("comboVerdict").textContent = payCats[currentPayCat] + tier;
+    payCatChips.forEach(function(ch){
+      ch.setAttribute("aria-pressed", ch.dataset.paycat === currentPayCat ? "true" : "false");
+    });
+  }
+  payCatChips.forEach(function(ch){
+    ch.addEventListener("click", function(){ currentPayCat = ch.dataset.paycat; updatePayment(); });
+  });
+  document.getElementById("payPrice").addEventListener("input", updatePayment);
+  updatePayment();
+
+  /* ---------- failure-fallback message templates ---------- */
+  var msgs = {
+    declined: {
+      es: "Hola, {nombre}. Tu pago con tarjeta no se pudo procesar, pero tu pedido sigue apartado. Puedes intentarlo con otra tarjeta o pagar con Mercado Pago, SPEI o en efectivo en OXXO desde este enlace: {enlace}. Si necesitas ayuda, respóndenos por aquí.",
+      zh: "你好，{nombre}。你的信用卡付款未能成功，但訂單已為你保留。你可以換一張卡，或透過此連結用 Mercado Pago、SPEI 或去 OXXO 付現金：{enlace}。需要幫助，直接在這裡回覆我們。",
+      trigger: "<b>觸發時機（建議）：</b>卡被拒後即時發送。重點不是催，而是給出替代方式——買家平均用 2.3 種支付方式，換一種往往就能付成。"
+    },
+    unpaid: {
+      es: "Hola, {nombre}. Tu pedido de {producto} está esperando tu pago. Para que no se cancele, completa tu pago aquí: {enlace}. Puedes pagar con tarjeta, Mercado Pago, SPEI o en efectivo en OXXO.",
+      zh: "你好，{nombre}。你的訂單（{producto}）還在等待付款。為避免訂單被取消，請在這裡完成付款：{enlace}。可以用信用卡、Mercado Pago、SPEI 或去 OXXO 付現金。",
+      trigger: "<b>觸發時機（建議）：</b>下單後數小時未付款發一次，訂單取消前再發一次。兩次封頂，催多了變成騷擾。"
+    },
+    oxxo: {
+      es: "Hola, {nombre}. Tu referencia de pago en OXXO vence pronto. Paga en cualquier tienda OXXO con este código antes de la fecha indicada y guarda tu ticket: {referencia}. En cuanto se confirme tu pago, preparamos tu envío.",
+      zh: "你好，{nombre}。你的 OXXO 付款碼即將過期。請在到期前去任意 OXXO 門店用這個付款碼付現金，並保留小票：{referencia}。付款一確認，我們就安排發貨。",
+      trigger: "<b>觸發時機（建議）：</b>付款碼到期前一天發送。現金訂單最容易死在「忘了去付」，提醒要帶上付款碼本身，別讓買家回去翻訂單。"
+    }
+  };
+  var msgChips = document.querySelectorAll("#msgChips .chip");
+  var currentMsg = "declined";
+  function setMsg(key){
+    currentMsg = key;
+    document.getElementById("msgEs").textContent = msgs[key].es;
+    document.getElementById("msgZh").textContent = msgs[key].zh;
+    document.getElementById("msgTrigger").innerHTML = msgs[key].trigger;
+    document.getElementById("copiedMsg").textContent = "";
+    msgChips.forEach(function(ch){
+      ch.setAttribute("aria-pressed", ch.dataset.msg === key ? "true" : "false");
+    });
+  }
+  msgChips.forEach(function(ch){
+    ch.addEventListener("click", function(){ setMsg(ch.dataset.msg); });
+  });
+  setMsg("declined");
+
+  document.getElementById("copyMsgBtn").addEventListener("click", function(){
+    var msg = document.getElementById("copiedMsg");
+    var text = msgs[currentMsg].es;
+    function done(){ msg.textContent = "已複製，可粘貼到你的消息模板裡。"; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+    } else { fallback(); }
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); }
+      catch(e){ msg.textContent = "複製失敗，請長按上方西班牙語文本手動複製。"; }
+      document.body.removeChild(ta);
+    }
+  });
+
+  /* ---------- chat: payment questions only ---------- */
+  var qa = [
+    {
+      q: "我的店只接信用卡，會丟多少單？",
+      conclusion: "按支付份額估算，只接信用卡只覆蓋約 32% 的交易，約 68% 處在覆蓋之外；把 Mercado Pago、借記卡、OXXO 現金和 SPEI 都打開，覆蓋約 96%。",
+      basis: "Worldpay 數據：信用卡約 32%、數字錢包 26%、借記卡 23%、現金 / OXXO 約 9%、SPEI 約 6%，買家平均用 2.3 種支付方式。因方式之間有重疊，68% 是覆蓋缺口的估算，不是實際流失率——但缺口大到不能忽略。",
+      next: "用上面的支付配置助手輸入品類和客單價，照接入清單逐項確認：Mercado Pago、OXXO、SPEI、支付失敗兜底。"
+    },
+    {
+      q: "買家卡被拒了，怎麼把這一單救回來？",
+      conclusion: "立刻發西語兜底消息：先告訴他訂單已保留，再給出換卡、Mercado Pago、SPEI、OXXO 現金四個替代入口，附直達付款連結。",
+      basis: "買家平均用 2.3 種支付方式，卡被拒不等於沒錢付，往往只是這張卡不行。沒有兜底，買家離開結賬頁，這一單基本就沒了。",
+      next: "看細節一的「卡被拒」模板，複製後把 {nombre} 和 {enlace} 換成系統自動填入的字段，設置為失敗即時觸發。"
+    },
+    {
+      q: "OXXO 訂單什麼時候發貨？費率和到賬怎麼選？",
+      conclusion: "OXXO 付款確認後再發貨：確認約需 1–2 個工作日，資金可用最長約 3 天。費率上，卡 / 錢包 / SPEI 即時到賬 3.49% + 4 比索，等 30 天降到 2.95% + 4 比索；OXXO 現金 3.79% + 4 比索（均另加 IVA）。",
+      basis: "費率為 Mercado Pago 墨西哥官網公布的線上收款費率；新賣家部分訂單即時檔也會 7 天到賬。等 30 天省約 0.54 個百分點，換的是現金流——冷啟動期通常先選即時。",
+      next: "在支付配置助手裡填你的客單價，看每單費用的估算對比；OXXO 訂單到期未付時，用細節一的提醒模板催一次，再釋放庫存。"
+    }
+  ];
+  var qChips = document.querySelectorAll("#qChips .qchip");
+  function setQ(i){
+    document.getElementById("chatQ").textContent = qa[i].q;
+    document.getElementById("ansConclusion").textContent = qa[i].conclusion;
+    document.getElementById("ansBasis").textContent = qa[i].basis;
+    document.getElementById("ansNext").textContent = qa[i].next;
+    qChips.forEach(function(ch, idx){ ch.setAttribute("aria-pressed", idx === i ? "true" : "false"); });
+  }
+  qChips.forEach(function(ch){ ch.addEventListener("click", function(){ setQ(parseInt(ch.dataset.q, 10)); }); });
+  setQ(0);
+})();
+</script>
+</body>
+</html>
